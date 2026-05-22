@@ -20,7 +20,7 @@ def add(x, y):
         Sum of x + y
     """
     ### BEGIN YOUR CODE
-    pass
+    return x + y
     ### END YOUR CODE
 
 
@@ -48,7 +48,20 @@ def parse_mnist(image_filename, label_filename):
                 for MNIST will contain the values 0-9.
     """
     ### BEGIN YOUR CODE
-    pass
+    with gzip.open(image_filename) as imf:
+        magic = struct.unpack(">i", imf.read(4))[0]
+        num_image = struct.unpack(">i", imf.read(4))[0]
+        height = struct.unpack(">i", imf.read(4))[0]
+        weight = struct.unpack(">i", imf.read(4))[0]
+        X = np.frombuffer(imf.read(), np.uint8)
+        assert X.size == num_image * height * weight
+        X = X.reshape(num_image, height * weight).astype(np.float32) / 255.0
+    with gzip.open(label_filename) as laf:
+        magic = struct.unpack(">i", laf.read(4))[0]
+        num_image = struct.unpack(">i", laf.read(4))[0]
+        y = np.frombuffer(laf.read(), np.uint8)
+        assert y.size == num_image
+    return (X, y)
     ### END YOUR CODE
 
 
@@ -68,7 +81,9 @@ def softmax_loss(Z, y):
         Average softmax loss over the sample.
     """
     ### BEGIN YOUR CODE
-    pass
+    batch_size = y.size
+    Z = Z - np.max(Z)
+    return np.mean(np.log(np.sum(np.exp(Z),axis=1)) - Z[np.arange(batch_size), y])
     ### END YOUR CODE
 
 
@@ -91,7 +106,20 @@ def softmax_regression_epoch(X, y, theta, lr = 0.1, batch=100):
         None
     """
     ### BEGIN YOUR CODE
-    pass
+    num_examples = X.shape[0]
+    assert num_examples % batch == 0
+    def softmax(z):
+        z = z - np.max(z, axis=1, keepdims=True)
+        s = np.exp(z)
+        res = s / np.sum(s, axis=1,keepdims=True)
+        return res
+    for start in range(0, num_examples, batch):
+        cur_x = X[start:start + batch]
+        cur_y = y[start:start + batch]
+        z = softmax(cur_x @ theta)
+        z[np.arange(batch), cur_y] -= 1
+        loss = cur_x.T @ z / batch
+        theta -= lr * loss
     ### END YOUR CODE
 
 
@@ -118,10 +146,30 @@ def nn_epoch(X, y, W1, W2, lr = 0.1, batch=100):
         None
     """
     ### BEGIN YOUR CODE
-    pass
+    def relu(z):
+        return np.maximum(0, z)
+    def nn_result(X, W1, W2):
+        return relu(X @ W1) @ W2
+    def softmax(z):
+        z = z - np.max(z, axis=1, keepdims=True)
+        s = np.exp(z)
+        res = s / np.sum(s, axis=1,keepdims=True)
+        return res
+    num_examples = X.shape[0]
+    for start in range(0, num_examples, batch):
+        cur_x = X[start:start + batch]
+        cur_y = y[start:start + batch]
+        z1 = relu(cur_x @ W1)
+        # print(z1)
+        # z = nn_result(cur_x, W1, W2)
+        g2 = softmax(z1 @ W2)
+        g2[np.arange(batch), cur_y] -= 1
+        g1 = (z1 > 0).astype(np.float32) * (g2 @ W2.T)
+        loss_w1 = cur_x.T @ g1
+        loss_w2 = z1.T @ g2
+        W1 -= loss_w1 * lr / batch
+        W2 -= loss_w2 * lr / batch
     ### END YOUR CODE
-
-
 
 ### CODE BELOW IS FOR ILLUSTRATION, YOU DO NOT NEED TO EDIT
 

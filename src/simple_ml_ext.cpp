@@ -33,7 +33,46 @@ void softmax_regression_epoch_cpp(const float *X, const unsigned char *y,
      */
 
     /// BEGIN YOUR CODE
-
+    auto mul = [&](const float *a, const float *b, int N, int M, int K) -> float* {
+        // a N * M
+        // b M * K
+        // c N * K
+        float *c = new float[N * K]();
+        for (int i = 0; i < N; ++i)
+            for (int j = 0; j < M; ++j)
+                for (int k = 0; k < K; ++k)
+                    c[i * K + k] += a[i * M + j] * b[j * K + k];
+        return c;
+    };
+    auto softmax = [&](float *z, int N, int M) {
+        for (int i = 0; i < N; ++i) {
+            float mxz = z[i * M], sum = 0;
+            for (int j = 0; j < M; ++j)
+                mxz = std::max(mxz, z[i * M + j]);
+            for (int j = 0; j < M; ++j)
+                sum += std::exp(z[i * M + j] - mxz);
+            for (int j = 0; j < M; ++j)
+                z[i * M + j] = std::exp(z[i * M + j] - mxz) / sum;
+        }
+    };
+    for (int s = 0; s < m; s += batch) {
+        // int t = s + batch;
+        float *z = mul(X + s * n, theta, batch, n, k);
+        softmax(z, batch, k);
+        for (int i = 0; i < batch; ++i)
+            z[i * k + y[s + i]] -= 1;
+        float *xt = new float[batch * n]();
+        for (int i = 0; i < batch; ++i)
+            for (int j = 0; j < n; ++j)
+                xt[j * batch + i] = X[(s + i) * n + j];
+        float *loss = mul(xt, z, n, batch, k);
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < k; ++j)
+                theta[i * k + j] -= loss[i * k + j] * lr / batch;
+        delete[] loss;
+        delete[] xt;
+        delete[] z;
+    }
     /// END YOUR CODE
 }
 

@@ -1,0 +1,5 @@
+.venv/
+.vscode/
+src/__pycache__/
+src/simple_ml_ext.so
+tests/__pycache__/
